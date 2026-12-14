@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kira Takip">
+<title>Kira Takip</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','-apple-system','sans-serif']},colors:{ios:{bg:'#F2F2F7',card:'#FFFFFF',darkBg:'#000000',darkCard:'#1C1C1E',darkEl:'#2C2C2E',blue:'#007AFF',green:'#34C759',orange:'#FF9500',red:'#FF3B30',teal:'#5AC8FA',gray:'#8E8E93'}}}}}
+</script>
+<style>
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Inter',-apple-system,sans-serif;overscroll-behavior-y:none}
+.nos::-webkit-scrollbar{display:none}.nos{scrollbar-width:none}
+.blur-b{backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+.act:active{transform:scale(.97);transition:transform .1s}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+#app>header{padding-top:max(.75rem,env(safe-area-inset-top))}
+#nav{padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+@media(hover:none) and (pointer:coarse){input,select,textarea{font-size:16px!important}}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;font-family:inherit}
+@media(min-width:640px){#app{max-width:520px;height:calc(100dvh - 2rem)!important;margin:1rem auto;border-radius:24px}}
+</style>
+</head>
+<body class="bg-slate-200 dark:bg-neutral-950 text-slate-900 dark:text-white">
+<div id="app" class="relative w-full h-[100dvh] bg-ios-bg dark:bg-ios-darkBg flex flex-col overflow-hidden sm:shadow-2xl">
+  <header class="px-5 pb-2 bg-ios-bg/85 dark:bg-ios-darkBg/85 blur-b border-b border-black/5 dark:border-white/5 flex justify-between items-end z-20">
+    <div>
+      <div class="flex items-center gap-2 mb-0.5">
+        <p id="sub" class="text-[11px] font-semibold uppercase tracking-wider text-ios-gray"></p>
+        <button onclick="openSync()" class="act inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/90 dark:bg-neutral-800 text-slate-600 dark:text-slate-300"><span id="sdot" class="w-1.5 h-1.5 rounded-full bg-ios-orange"></span><span id="stext">Yerel Mod</span></button>
+      </div>
+      <h1 id="title" class="text-[28px] font-bold tracking-tight leading-tight">Özet</h1>
+    </div>
+    <div class="flex items-center gap-1.5 mb-0.5">
+      <button onclick="openSync()" class="act w-9 h-9 rounded-full bg-slate-200/80 dark:bg-ios-darkEl text-emerald-600 dark:text-emerald-400 flex items-center justify-center" title="Google E-Tablo"><i class="ph-fill ph-table text-base"></i></button>
+      <button onclick="toggleDark()" class="act w-9 h-9 rounded-full bg-slate-200/80 dark:bg-ios-darkEl flex items-center justify-center" title="Tema"><i id="themeIc" class="ph-fill ph-moon text-base"></i></button>
+      <button onclick="openContract()" class="act w-9 h-9 rounded-full bg-ios-blue text-white flex items-center justify-center shadow-sm shadow-blue-500/30" title="Yeni sözleşme"><i class="ph-bold ph-plus text-lg"></i></button>
+    </div>
+  </header>
+  <div id="toast" class="absolute top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-4 transition-all duration-300 bg-neutral-900/95 text-white px-4 py-2.5 rounded-full shadow-xl text-sm font-medium whitespace-nowrap max-w-[92%] overflow-hidden text-ellipsis"></div>
+  <main id="main" class="flex-1 overflow-y-auto nos px-4 pt-3 pb-28"></main>
+  <nav id="nav" class="absolute bottom-0 inset-x-0 bg-white/85 dark:bg-neutral-900/85 blur-b border-t border-black/10 dark:border-white/10 px-4 pt-2 z-20 grid grid-cols-3"></nav>
+
+  <!-- Sözleşme formu -->
+  <div id="csheet" class="hidden absolute inset-0 z-40 flex items-end justify-center">
+    <div onclick="hide('csheet')" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative w-full bg-ios-bg dark:bg-ios-darkCard rounded-t-[28px] shadow-2xl max-h-[92%] flex flex-col overflow-hidden">
+      <div class="flex justify-center pt-2.5 pb-1"><div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-700"></div></div>
+      <div class="px-5 py-3 flex justify-between items-center border-b border-black/5 dark:border-white/5">
+        <button onclick="hide('csheet')" class="text-ios-blue text-sm font-medium">Vazgeç</button>
+        <h3 id="ctitle" class="font-bold text-base">Yeni Sözleşme</h3>
+        <button onclick="saveContract()" class="text-ios-blue text-sm font-bold">Kaydet</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto nos pb-8">
+        <div id="cfields" class="bg-ios-card dark:bg-ios-darkEl rounded-2xl divide-y divide-slate-100 dark:divide-neutral-700 shadow-sm overflow-hidden"></div>
+        <p class="text-[11px] text-ios-gray px-1">Kira, başlangıç ve bitiş tarihleri arasındaki her ay için otomatik tahakkuk eder.</p>
+        <button id="cdel" onclick="delContract()" class="hidden act w-full py-3 rounded-2xl bg-ios-card dark:bg-ios-darkEl text-ios-red font-semibold text-sm shadow-sm">Sözleşmeyi Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aylık detay: masraf + ödeme -->
+  <div id="msheet" class="hidden absolute inset-0 z-40 flex items-end justify-center">
+    <div onclick="hide('msheet')" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative w-full bg-ios-bg dark:bg-ios-darkCard rounded-t-[28px] shadow-2xl max-h-[94%] flex flex-col overflow-hidden">
+      <div class="flex justify-center pt-2.5 pb-1"><div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-700"></div></div>
+      <div class="px-5 py-3 flex justify-between items-center border-b border-black/5 dark:border-white/5">
+        <span class="w-12"></span><div class="text-center min-w-0"><h3 id="mtitle" class="font-bold text-base truncate"></h3><p id="msub" class="text-[11px] text-ios-gray"></p></div>
+        <button onclick="hide('msheet')" class="text-ios-blue text-sm font-bold w-12 text-right">Bitti</button>
+      </div>
+      <div id="mbody" class="p-4 space-y-4 overflow-y-auto nos pb-8"></div>
+    </div>
+  </div>
+
+  <!-- E-Tablo -->
+  <div id="ssheet" class="hidden absolute inset-0 z-50 flex items-end justify-center">
+    <div onclick="hide('ssheet')" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative w-full bg-ios-bg dark:bg-ios-darkCard rounded-t-[28px] shadow-2xl max-h-[92%] flex flex-col overflow-hidden">
+      <div class="flex justify-center pt-2.5 pb-1"><div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-700"></div></div>
+      <div class="px-5 py-3 flex justify-between items-center border-b border-black/5 dark:border-white/5">
+        <button onclick="hide('ssheet')" class="text-ios-blue text-sm font-medium">Kapat</button>
+        <h3 class="font-bold text-base flex items-center gap-1.5"><i class="ph-fill ph-table text-ios-green text-lg"></i>Google E-Tablolar</h3>
+        <span class="w-10"></span>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto nos pb-8">
+        <div class="bg-ios-card dark:bg-ios-darkEl rounded-2xl p-3.5 shadow-sm space-y-2">
+          <div class="flex justify-between items-center"><label class="text-xs font-semibold uppercase tracking-wider text-ios-gray">Apps Script Web App URL</label><button onclick="clearUrl()" class="text-[11px] font-semibold text-ios-red">Bağlantıyı Kes</button></div>
+          <input type="url" id="surl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-100 dark:bg-neutral-800 text-xs font-mono rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-ios-green">
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="saveUrl()" class="act py-2.5 rounded-xl bg-ios-blue text-white text-xs font-bold">Kaydet</button>
+            <button onclick="pull(true)" class="act py-2.5 rounded-xl bg-emerald-500/15 text-ios-green text-xs font-bold">E-Tablodan Çek</button>
+            <button onclick="push(true)" class="act py-2.5 rounded-xl bg-emerald-500/15 text-ios-green text-xs font-bold">Tabloya Gönder</button>
+          </div>
+          <p class="text-[11px] text-ios-gray">Bağlıyken her değişiklik otomatik olarak E-Tabloya yazılır; uygulama açılırken tablodaki güncel veri çekilir.</p>
+        </div>
+        <div class="bg-ios-card dark:bg-ios-darkEl rounded-2xl p-3.5 shadow-sm space-y-2">
+          <h4 class="font-bold text-sm">Kurulum</h4>
+          <ol class="text-xs text-ios-gray list-decimal pl-4 space-y-1"><li>Yeni bir Google E-Tablo aç → Uzantılar → Apps Script.</li><li>Aşağıdaki kodu yapıştır ve kaydet.</li><li>Dağıt → Yeni dağıtım → Web uygulaması. Erişim: <b>Herkes</b>.</li><li>Verilen <b>/exec</b> URL’sini yukarıya yapıştır.</li></ol>
+          <div class="text-xs text-ios-gray space-y-1.5 pt-2 border-t border-slate-100 dark:border-neutral-700"><b class="text-slate-700 dark:text-slate-200 block">Otomatik WhatsApp hatırlatma (isteğe bağlı)</b>
+          <p>Kodun başındaki <b>WA_TOKEN</b> ve <b>WA_PHONE_ID</b> alanlarını Meta WhatsApp Business Cloud API bilgilerinle doldur.</p>
+          <p>Meta’da Türkçe, 4 değişkenli <b>kira_hatirlatma</b> adlı bir şablon onaylat: “Sayın {{1}}, {{2}} kira ödemenizin kalan tutarı {{3}} olup vade tarihi {{4}}’dır.”</p>
+          <p>Apps Script’te <b>kurulum</b> fonksiyonunu bir kez çalıştır. Her sabah 09:00’da kontrol edilir; vadeden 1 gün önce, vade günü ve 3 gün gecikmede, kalan borcu olan ve hatırlatması açık kiracılara mesaj gider. Ödeme girilince mesaj gitmez.</p></div>
+          <textarea id="gas" readonly rows="8" class="w-full bg-slate-100 dark:bg-neutral-800 text-[10px] font-mono rounded-xl px-3 py-2 focus:outline-none"></textarea>
+          <button onclick="copyGas()" class="act w-full py-2.5 rounded-xl bg-ios-blue/10 text-ios-blue text-xs font-bold">Kodu Kopyala</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAS=`var WA_TOKEN='BURAYA_META_ERISIM_TOKENI',WA_PHONE_ID='BURAYA_PHONE_NUMBER_ID',WA_TEMPLATE='kira_hatirlatma',WA_LANG='tr',BEFORE_DAYS=1,LATE_DAYS=3;
+var T={c:['Sözleşmeler',['ID','Mülk','Kiracı','Telefon','Aylık Kira','Ödeme Günü','Başlangıç','Bitiş','Not','WhatsApp'],[4,7,8]],
+p:['Ödemeler',['ID','SözleşmeID','Mülk','Dönem','Tarih','Tutar','Not'],[4,5]],
+e:['Masraflar',['ID','SözleşmeID','Mülk','Tarih','Açıklama','Tutar'],[4]]};
+function sh_(k){var ss=SpreadsheetApp.getActiveSpreadsheet(),s=ss.getSheetByName(T[k][0]);
+if(!s){s=ss.insertSheet(T[k][0]);s.appendRow(T[k][1]);s.getRange(1,1,1,T[k][1].length).setFontWeight('bold').setBackground('#E8F0FE')}return s}
+function d_(v,f){return v instanceof Date?Utilities.formatDate(v,Session.getScriptTimeZone(),f):String(v==null?'':v)}
+function rows_(k){return sh_(k).getDataRange().getValues().slice(1).filter(function(r){return r[0]})}
+function pad_(n){return('0'+n).slice(-2)}
+function data_(){
+var c=rows_('c').map(function(r){return{id:String(r[0]),name:String(r[1]),tenant:String(r[2]),phone:String(r[3]),rent:Number(r[4])||0,day:Number(r[5])||1,start:d_(r[6],'yyyy-MM-dd'),end:d_(r[7],'yyyy-MM-dd'),note:String(r[8]||''),wa:String(r[9])!=='Hayır'}});
+var p=rows_('p').map(function(r){return{id:String(r[0]),cid:String(r[1]),ym:d_(r[3],'yyyy-MM'),date:d_(r[4],'yyyy-MM-dd'),amt:Number(r[5])||0,note:String(r[6]||'')}});
+var e=rows_('e').map(function(r){return{id:String(r[0]),cid:String(r[1]),date:d_(r[3],'yyyy-MM-dd'),desc:String(r[4]||''),amt:Number(r[5])||0}});
+return{contracts:c,payments:p,expenses:e}}
+function doGet(){var o=data_();o.status='ok';return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
+function put_(k,rows){var s=sh_(k),h=T[k][1];s.clear();
+T[k][2].forEach(function(c){s.getRange(1,c,Math.max(rows.length+1,500),1).setNumberFormat('@')});
+s.getRange(1,1,1,h.length).setValues([h]).setFontWeight('bold').setBackground('#E8F0FE');
+if(rows.length)s.getRange(2,1,rows.length,h.length).setValues(rows)}
+function doPost(e){var L=LockService.getScriptLock();L.waitLock(20000);
+try{var b=JSON.parse(e.postData.contents);
+if(b.action==='syncAll'){
+put_('c',b.contracts.map(function(c){return[c.id,c.name,c.tenant||'',c.phone||'',c.rent,c.day,c.start,c.end,c.note||'',c.wa===false?'Hayır':'Evet']}));
+put_('p',b.payments.map(function(p){return[p.id,p.cid,p.n||'',p.ym,p.date,p.amt,p.note||'']}));
+put_('e',b.expenses.map(function(x){return[x.id,x.cid,x.n||'',x.date,x.desc||'',x.amt]}))}
+}finally{L.releaseLock()}
+return ContentService.createTextOutput(JSON.stringify({status:'ok'})).setMimeType(ContentService.MimeType.JSON)}
+
+/* ---- OTOMATİK WHATSAPP (Meta Cloud API) ---- */
+function tel_(t){var d=String(t||'').replace(/[^0-9]/g,'');if(d.indexOf('00')===0)d=d.slice(2);if(d.charAt(0)==='0')d='90'+d.slice(1);else if(d.length===10)d='90'+d;return d}
+function send_(to,v){
+var r=UrlFetchApp.fetch('https://graph.facebook.com/v20.0/'+WA_PHONE_ID+'/messages',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+WA_TOKEN},muteHttpExceptions:true,
+payload:JSON.stringify({messaging_product:'whatsapp',to:to,type:'template',template:{name:WA_TEMPLATE,language:{code:WA_LANG},components:[{type:'body',parameters:v.map(function(x){return{type:'text',text:String(x)}})}]}})});
+if(r.getResponseCode()>=300)Logger.log(r.getContentText());return r.getResponseCode()<300}
+function hatirlat(){
+var D=data_(),tz=Session.getScriptTimeZone(),t=new Date(),today=Utilities.formatDate(t,tz,'yyyy-MM-dd'),
+ms=[today.slice(0,7),Utilities.formatDate(new Date(t.getFullYear(),t.getMonth()+1,1),tz,'yyyy-MM')],
+P=PropertiesService.getScriptProperties(),sum=function(a){return a.reduce(function(s,x){return s+x.amt},0)};
+D.contracts.forEach(function(c){if(!c.wa||!c.phone)return;
+ms.forEach(function(m){if(c.start.slice(0,7)>m||c.end.slice(0,7)<m)return;
+var net=Math.max(0,c.rent-sum(D.expenses.filter(function(x){return x.cid===c.id&&x.date.slice(0,7)===m}))),
+rem=net-sum(D.payments.filter(function(x){return x.cid===c.id&&x.ym===m}));
+if(rem<=0.004)return;
+var y=+m.slice(0,4),mo=+m.slice(5,7),due=m+'-'+pad_(Math.min(c.day,new Date(y,mo,0).getDate())),
+dd=Math.round((new Date(today+'T00:00:00')-new Date(due+'T00:00:00'))/86400000),
+kind=(BEFORE_DAYS>0&&dd===-BEFORE_DAYS)?'b':dd===0?'d':dd===LATE_DAYS?'l':'';
+if(!kind)return;
+var key=c.id+'|'+m+'|'+kind;if(P.getProperty(key))return;
+if(send_(tel_(c.phone),[c.tenant||'Kiracı',c.name,rem.toFixed(2).replace('.',',')+' TL',due.split('-').reverse().join('.')]))P.setProperty(key,'1')})})}
+function kurulum(){ScriptApp.getProjectTriggers().forEach(function(t){if(t.getHandlerFunction()==='hatirlat')ScriptApp.deleteTrigger(t)});
+ScriptApp.newTrigger('hatirlat').timeBased().everyDays(1).atHour(9).create()}`;
+
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const MO=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const money=n=>Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺';
+const fd=d=>String(d||'').split('-').reverse().join('.');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>parseFloat(String(v).replace(',','.'));
+const now=new Date(),thisYm=ymOf(now),todayS=thisYm+'-'+pad(now.getDate());
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const show=id=>$('#'+id).classList.remove('hidden'),hide=id=>$('#'+id).classList.add('hidden');
+
+let db={contracts:[],payments:[],expenses:[]},tab='dash',ym=thisYm,q='',editId=null,delArm=false,mc=null,url=ls('kira_url')||'',dirty=ls('kira_dirty')==='1',timer;
+try{const v=JSON.parse(ls('kira_v2')||'null');if(v)db={contracts:v.contracts||[],payments:v.payments||[],expenses:v.expenses||[]}}catch(e){}
+
+/* ---------- hesaplama ---------- */
+const C=id=>db.contracts.find(c=>c.id===id);
+const sum=a=>a.reduce((s,x)=>s+x.amt,0);
+const active=(c,m)=>c.start.slice(0,7)<=m&&m<=c.end.slice(0,7);
+const exps=(id,m)=>db.expenses.filter(e=>e.cid===id&&e.date.slice(0,7)===m);
+const pays=(id,m)=>db.payments.filter(p=>p.cid===id&&p.ym===m);
+const netOf=(c,m)=>Math.max(0,c.rent-sum(exps(c.id,m)));
+function dueOf(c,m){const[y,mo]=m.split('-').map(Number);return m+'-'+pad(Math.min(c.day,new Date(y,mo,0).getDate()))}
+function info(c,m){const net=netOf(c,m),paid=sum(pays(c.id,m)),rem=Math.max(0,net-paid),ex=sum(exps(c.id,m));
+  const st=rem<=0.004?'paid':dueOf(c,m)<todayS?'late':paid>0?'part':'wait';return{net,paid,rem,ex,st}}
+const ST={paid:['Ödendi','bg-ios-green'],part:['Kısmi','bg-ios-blue'],late:['Gecikmiş','bg-ios-red'],wait:['Bekliyor','bg-ios-orange']};
+
+/* ---------- kayıt & senkron ---------- */
+function save(){ls('kira_v2',JSON.stringify(db));if(url){dirty=true;ls('kira_dirty','1');clearTimeout(timer);timer=setTimeout(()=>push(false),800)}}
+function badge(busy){$('#sdot').className='w-1.5 h-1.5 rounded-full '+(busy?'bg-ios-blue animate-pulse':url?'bg-ios-green':'bg-ios-orange');$('#stext').textContent=busy?'Eşitleniyor…':url?'E-Tablo Bağlı':'Yerel Mod'}
+function payload(){const n=id=>C(id)?.name||'';return{action:'syncAll',contracts:db.contracts,payments:db.payments.map(p=>({...p,n:n(p.cid)})),expenses:db.expenses.map(e=>({...e,n:n(e.cid)}))}}
+async function push(show){
+  if(!url)return show&&toast('Önce Web App URL’sini kaydet');
+  badge(true);
+  try{await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload())});dirty=false;ls('kira_dirty','0');show&&toast('E-Tabloya gönderildi')}
+  catch(e){toast('Buluta yazılamadı, cihazda saklandı')}
+  badge();
+}
+async function pull(show){
+  if(!url)return show&&toast('Önce Web App URL’sini kaydet');
+  badge(true);
+  try{const r=await(await fetch(url,{redirect:'follow'})).json();
+    if(r&&r.status==='ok'){
+      const n=(r.contracts||[]).length+(r.payments||[]).length+(r.expenses||[]).length;
+      if(!n&&db.contracts.length){await push(false)}
+      else{db={contracts:r.contracts||[],payments:r.payments||[],expenses:r.expenses||[]};ls('kira_v2',JSON.stringify(db));dirty=false;ls('kira_dirty','0');render()}
+      show&&toast('E-Tablo ile eşitlendi')}}
+  catch(e){show&&toast('Bağlantı hatası: URL ve izinleri kontrol edin')}
+  badge();
+}
+function openSync(){$('#surl').value=url;$('#gas').value=GAS;show('ssheet')}
+function saveUrl(){const u=$('#surl').value.trim();
+  if(!u.startsWith('https://script.google.com/'))return toast('URL https://script.google.com/ ile başlamalı');
+  url=u;ls('kira_url',u);badge();toast('Bağlantı kaydedildi');pull(false).then(()=>{})}
+function clearUrl(){url='';ls('kira_url',null);$('#surl').value='';badge();toast('E-Tablo bağlantısı kesildi')}
+function copyGas(){const t=$('#gas');t.select();try{document.execCommand('copy');toast('Apps Script kodu kopyalandı')}catch(e){toast('Metni seçip kopyala')}}
+
+/* ---------- ortak ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('opacity-0','-translate-y-4');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.add('opacity-0','-translate-y-4'),2000)}
+function toggleDark(){const d=document.documentElement.classList.toggle('dark');ls('kira_dark',d?'1':'0');$('#themeIc').className='ph-fill text-base '+(d?'ph-sun':'ph-moon')}
+const setTab=t=>{tab=t;render()};
+function shiftMonth(d){const[y,m]=ym.split('-').map(Number);ym=ymOf(new Date(y,m-1+d,1));render()}
+const TABS=[['dash','Özet','ph-squares-four'],['cons','Sözleşmeler','ph-file-text'],['hist','Geçmiş','ph-clock-counter-clockwise']];
+
+/* ---------- ekranlar ---------- */
+function dashView(){
+  const [y,m]=ym.split('-').map(Number),list=db.contracts.filter(c=>active(c,ym));
+  const I=list.map(c=>({c,...info(c,ym)}));
+  const exp=I.reduce((s,x)=>s+x.net,0),got=I.reduce((s,x)=>s+Math.min(x.paid,x.net),0),ex=I.reduce((s,x)=>s+x.ex,0);
+  const late=I.filter(x=>x.st==='late'||(x.st==='part'&&dueOf(x.c,ym)<todayS)),lateSum=late.reduce((s,x)=>s+x.rem,0),pct=exp?Math.round(got/exp*100):0;
+  const wa=I.filter(x=>x.st!=='paid'&&dueOf(x.c,ym)<=todayS&&x.c.phone&&x.c.wa!==false);
+  const rows=I.sort((a,b)=>dueOf(a.c,ym).localeCompare(dueOf(b.c,ym))).map(x=>{const[l,col]=ST[x.st];return `<div class="p-3.5 flex items-center gap-3">
+    <button onclick="quickPay('${x.c.id}')" class="act shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${x.st==='paid'?'bg-ios-green text-white':'border-2 border-slate-300 dark:border-neutral-600 text-ios-gray'}" title="Kalanı öde"><i class="ph-bold ph-check text-base"></i></button>
+    <div onclick="openMonth('${x.c.id}')" class="cursor-pointer min-w-0 flex-1"><p class="font-semibold text-sm truncate">${esc(x.c.name)}</p>
+      <p class="text-xs text-ios-gray truncate">${esc(x.c.tenant||'Kiracı yok')} · ${+dueOf(x.c,ym).slice(8)} ${MO[m-1]}</p></div>
+    <div onclick="openMonth('${x.c.id}')" class="cursor-pointer text-right"><p class="font-bold text-sm">${money(x.st==='paid'?x.net:x.rem)}</p>
+      <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-ios-gray"><i class="w-1.5 h-1.5 rounded-full ${col}"></i>${l}${x.st==='part'?' · '+money(x.paid)+' alındı':''}</span></div></div>`}).join('');
+  return `<div class="space-y-4">
+   <div class="flex items-center justify-between bg-ios-card dark:bg-ios-darkCard rounded-2xl p-2 shadow-sm">
+    <button onclick="shiftMonth(-1)" class="act w-9 h-9 rounded-full bg-slate-100 dark:bg-neutral-800 text-ios-blue flex items-center justify-center"><i class="ph-bold ph-caret-left"></i></button>
+    <button onclick="ym=thisYm;render()" class="font-bold text-base">${MO[m-1]} ${y}</button>
+    <button onclick="shiftMonth(1)" class="act w-9 h-9 rounded-full bg-slate-100 dark:bg-neutral-800 text-ios-blue flex items-center justify-center"><i class="ph-bold ph-caret-right"></i></button></div>
+   <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm space-y-4">
+    <div class="grid grid-cols-2 gap-4 divide-x divide-slate-100 dark:divide-neutral-800">
+     <div><span class="text-xs font-semibold text-ios-gray uppercase tracking-wider block">Tahsil Edilen</span><span class="text-2xl font-extrabold tracking-tight text-ios-green">${money(got)}</span></div>
+     <div class="pl-4"><span class="text-xs font-semibold text-ios-gray uppercase tracking-wider block">Kalan</span><span class="text-2xl font-extrabold tracking-tight text-ios-blue">${money(Math.max(0,exp-got))}</span></div></div>
+    <div class="space-y-1.5"><div class="w-full h-2.5 bg-slate-100 dark:bg-neutral-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-ios-blue to-ios-teal rounded-full transition-all duration-500" style="width:${Math.min(100,pct)}%"></div></div>
+     <div class="flex justify-between text-[11px] font-medium text-ios-gray"><span>Net beklenen ${money(exp)}</span><span>%${pct} tahsil edildi</span></div></div>
+    ${ex?`<div class="flex justify-between text-xs pt-1 border-t border-slate-100 dark:border-neutral-800"><span class="text-ios-gray">Kiradan düşülen masraflar</span><span class="font-bold text-ios-orange">− ${money(ex)}</span></div>`:''}
+   </div>
+   ${wa.length?waCard(wa):''}
+   ${late.length?`<div class="bg-ios-red/10 text-ios-red rounded-2xl p-3.5 text-sm font-semibold">${late.length} kira gecikmiş · ${money(lateSum)}</div>`:''}
+   ${list.length?`<div class="space-y-2"><h3 class="px-1 text-xs font-semibold uppercase tracking-wider text-ios-gray">Bu Ayın Kiraları · detay için dokun</h3><div class="bg-ios-card dark:bg-ios-darkCard rounded-2xl divide-y divide-slate-100 dark:divide-neutral-800 shadow-sm overflow-hidden">${rows}</div></div>`
+     :db.contracts.length?'<p class="text-center text-sm text-ios-gray py-10">Bu ay için geçerli sözleşme yok.</p>':empty()}</div>`;
+}
+const empty=()=>`<div class="bg-ios-card dark:bg-ios-darkCard rounded-2xl p-8 text-center shadow-sm space-y-3"><p class="font-bold">Henüz sözleşme yok</p><p class="text-sm text-ios-gray">Mülk, kira tutarı ve sözleşme tarihlerini girerek başla.</p><button onclick="openContract()" class="act bg-ios-blue text-white rounded-xl px-5 py-2.5 text-sm font-semibold">Sözleşme Ekle</button></div>`;
+
+function consView(){
+  if(!db.contracts.length)return empty();
+  return `<div class="space-y-3">${db.contracts.slice().sort((a,b)=>b.end.localeCompare(a.end)).map(c=>{
+   const on=c.start<=todayS&&todayS<=c.end,done=c.end<todayS,mc=(parseInt(c.end.slice(0,4))*12+parseInt(c.end.slice(5,7)))-(parseInt(c.start.slice(0,4))*12+parseInt(c.start.slice(5,7)))+1;
+   return `<div class="bg-ios-card dark:bg-ios-darkCard rounded-2xl p-4 shadow-sm flex items-center gap-3">
+    <div onclick="openContract('${c.id}')" class="cursor-pointer min-w-0 flex-1"><div class="flex items-center gap-2"><p class="font-bold text-sm truncate">${esc(c.name)}</p>
+      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${on?'bg-ios-green/15 text-ios-green':done?'bg-slate-200 dark:bg-neutral-800 text-ios-gray':'bg-ios-blue/15 text-ios-blue'}">${on?'Aktif':done?'Bitti':'Başlamadı'}</span></div>
+     <p class="text-xs text-ios-gray truncate">${esc(c.tenant||'Kiracı yok')}</p>
+     <p class="text-[11px] text-ios-gray">${fd(c.start)} – ${fd(c.end)} · ${mc} ay · her ayın ${c.day}. günü</p></div>
+    <div class="text-right"><p class="font-bold text-sm">${money(c.rent)}</p><p class="text-[10px] text-ios-gray">aylık</p></div>
+    ${c.phone?`<a href="tel:${esc(c.phone)}" class="act w-9 h-9 rounded-full bg-ios-green/15 text-ios-green flex items-center justify-center"><i class="ph-fill ph-phone"></i></a>`:''}</div>`}).join('')}</div>`;
+}
+
+function histRows(){
+  const t=q.toLocaleLowerCase('tr'),n=id=>C(id)?.name||'(silinmiş)',te=id=>C(id)?.tenant||'';
+  return[...db.payments.map(p=>({k:'Ödeme',...p,n:n(p.cid),t:te(p.cid),d:p.note||''})),...db.expenses.map(e=>({k:'Masraf',...e,ym:e.date.slice(0,7),n:n(e.cid),t:te(e.cid),d:e.desc}))]
+   .filter(r=>!t||(r.n+' '+r.t+' '+r.d).toLocaleLowerCase('tr').includes(t)).sort((a,b)=>b.date.localeCompare(a.date));
+}
+const histView=()=>`<div class="space-y-3"><div class="flex gap-2"><input value="${esc(q)}" oninput="q=this.value;histList()" placeholder="Mülk, kiracı veya açıklama ara..." class="flex-1 min-w-0 bg-slate-200/80 dark:bg-ios-darkEl text-sm rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-ios-blue placeholder-ios-gray">
+  <button onclick="dlCSV()" class="act shrink-0 px-3 py-2 rounded-xl bg-ios-card dark:bg-ios-darkCard text-ios-blue text-xs font-semibold shadow-sm flex items-center gap-1"><i class="ph-bold ph-export text-base"></i>CSV</button></div><div id="hl"></div></div>`;
+function histList(){
+  const r=histRows(),p=r.filter(x=>x.k==='Ödeme'),e=r.filter(x=>x.k==='Masraf');
+  $('#hl').innerHTML=r.length?`<div class="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-ios-gray">Ödeme ${money(sum(p))} · Masraf ${money(sum(e))}</div>
+  <div class="bg-ios-card dark:bg-ios-darkCard rounded-2xl divide-y divide-slate-100 dark:divide-neutral-800 shadow-sm overflow-hidden">${r.map(x=>{const[y,m]=x.ym.split('-');return `<div class="p-3.5 flex items-center justify-between gap-3"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(x.n)}</p>
+   <p class="text-xs text-ios-gray truncate">${x.k==='Ödeme'?'':'Masraf: '}${esc(x.d||(x.k==='Ödeme'?MO[m-1]+' '+y+' kirası':''))} · ${fd(x.date)}${x.k==='Ödeme'&&x.d?' · '+MO[m-1]+' '+y:''}</p></div>
+   <span class="font-bold text-sm ${x.k==='Ödeme'?'text-ios-green':'text-ios-orange'}">${x.k==='Ödeme'?'+':'−'}${money(x.amt)}</span></div>`}).join('')}</div>`:'<p class="text-center text-sm text-ios-gray py-10">Kayıt yok.</p>';
+}
+function dlCSV(){
+  const rows=[['Tür','Mülk','Kiracı','Dönem','Tarih','Tutar','Açıklama']].concat(histRows().map(r=>[r.k,r.n,r.t,r.ym,r.date,String(r.amt).replace('.',','),r.d]));
+  const txt='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download='kira-kayitlari.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV indirildi');
+}
+
+function render(){
+  $('#sub').textContent=now.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}).toLocaleUpperCase('tr');
+  $('#title').textContent={dash:'Özet',cons:'Sözleşmeler',hist:'Geçmiş'}[tab];
+  $('#main').innerHTML=tab==='dash'?dashView():tab==='cons'?consView():histView();
+  if(tab==='hist')histList();
+  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button onclick="setTab('${k}')" class="flex flex-col items-center gap-1 ${tab===k?'text-ios-blue':'text-ios-gray'}"><i class="${tab===k?i.replace('ph-','ph-fill ph-'):'ph '+i} text-2xl"></i><span class="text-[10px] font-semibold">${l}</span></button>`).join('');
+  $('#themeIc').className='ph-fill text-base '+(document.documentElement.classList.contains('dark')?'ph-sun':'ph-moon');
+  badge();if(!$('#msheet').classList.contains('hidden'))renderMonth();
+}
+
+/* ---------- WhatsApp ---------- */
+const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d[0]==='0')d='90'+d.slice(1);else if(d.length===10)d='90'+d;return d};
+function waOpen(id){const c=C(id),i=info(c,ym);if(!c.phone)return toast('Bu sözleşmede telefon yok');
+  const t=`Merhaba ${c.tenant||''}, ${c.name} kira ödemenizin vadesi ${fd(dueOf(c,ym))}. Kalan tutar: ${money(i.rem)}. Teşekkürler.`;
+  window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(t),'_blank')}
+const waCard=a=>`<div class="bg-ios-card dark:bg-ios-darkCard rounded-2xl shadow-sm overflow-hidden"><h3 class="px-4 pt-3 text-xs font-semibold uppercase tracking-wider text-ios-gray">Hatırlatma zamanı gelenler</h3><div class="divide-y divide-slate-100 dark:divide-neutral-800">${a.map(x=>`<div class="p-3.5 flex items-center gap-3"><div class="min-w-0 flex-1"><p class="font-semibold text-sm truncate">${esc(x.c.name)}</p><p class="text-xs text-ios-gray truncate">${esc(x.c.tenant||'')} · ${money(x.rem)}</p></div><button onclick="waOpen('${x.c.id}')" class="act px-3 py-2 rounded-xl bg-ios-green text-white text-xs font-bold flex items-center gap-1"><i class="ph-fill ph-whatsapp-logo text-base"></i>Gönder</button></div>`).join('')}</div></div>`;
+
+/* ---------- sözleşme ---------- */
+const CF=[['tenant','Kiracı Adı','text','Ad Soyad'],['phone','Telefon','tel','05xx xxx xx xx'],['rent','Aylık Kira (₺)','number','0'],['start','Sözleşme Başlangıç','date',''],['end','Sözleşme Bitiş','date',''],['day','Ödeme Günü (1-31)','number','1'],['note','Not','text','İsteğe bağlı']];
+const waRow=c=>`<div class="p-3.5 flex items-center justify-between gap-3"><label class="text-sm font-medium" for="c_wa">WhatsApp Hatırlatma</label><select id="c_wa" class="bg-transparent text-sm font-semibold text-ios-blue text-right focus:outline-none"><option value="1" ${c.wa!==false?'selected':''}>Açık</option><option value="0" ${c.wa===false?'selected':''}>Kapalı</option></select></div>`;
+const propNames=()=>[...new Set(db.contracts.map(c=>c.name))].sort((a,b)=>a.localeCompare(b,'tr'));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const addYear=s=>{const d=new Date(s+'T00:00:00');d.setFullYear(d.getFullYear()+1);d.setDate(d.getDate()-1);return iso(d)};
+function propRow(name){
+  const ns=propNames(),sel=name||(ns.length?'':'__new');
+  return `<div class="p-3.5 flex items-center justify-between gap-3"><label class="text-sm font-medium shrink-0" for="c_sel">Mülk / Daire</label>
+   <select id="c_sel" onchange="onProp()" class="min-w-0 max-w-[70%] bg-transparent text-sm font-semibold text-ios-blue text-right focus:outline-none">
+    <option value="" disabled ${sel===''?'selected':''}>Seçiniz…</option>
+    ${ns.map(n=>`<option value="${esc(n)}" ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}
+    <option value="__new" ${sel==='__new'?'selected':''}>＋ Yeni mülk ekle…</option></select></div>
+   <div id="c_newrow" class="${sel==='__new'?'':'hidden'} p-3.5 flex items-center justify-between gap-3"><label class="text-sm font-medium shrink-0" for="c_name">Yeni Mülk Adı</label>
+   <input id="c_name" type="text" placeholder="Örn: Atatürk Cd. No:5 D:3" class="w-full min-w-0 bg-transparent text-sm font-semibold text-ios-blue text-right focus:outline-none"></div>`;
+}
+function onProp(){
+  const v=$('#c_sel').value,set=(k,x)=>{$('#c_'+k).value=x};
+  $('#c_newrow').classList.toggle('hidden',v!=='__new');
+  if(v==='__new'){if(!editId){['tenant','phone','rent','note'].forEach(k=>set(k,''))}$('#c_name').focus();return}
+  const l=db.contracts.filter(c=>c.name===v).sort((a,b)=>b.end.localeCompare(a.end))[0];if(!l)return;
+  set('tenant',l.tenant||'');set('phone',l.phone||'');set('rent',l.rent);set('day',l.day);set('note',l.note||'');
+  if(!editId){const st=addDays(l.end,1);set('start',st);set('end',addYear(st))}
+  toast('Mülk bilgileri otomatik dolduruldu');
+}
+function openContract(id){
+  editId=typeof id==='string'?id:null;delArm=false;
+  const y=now.getFullYear(),c=C(editId)||{name:'',tenant:'',phone:'',rent:'',start:todayS,end:(y+1)+'-'+todayS.slice(5),day:now.getDate(),note:''};
+  $('#cfields').innerHTML=propRow(c.name)+CF.map(([k,l,t,ph])=>`<div class="p-3.5 flex items-center justify-between gap-3"><label class="text-sm font-medium shrink-0" for="c_${k}">${l}</label>
+   <input id="c_${k}" type="${t}" ${t==='number'?'inputmode="decimal"':''} value="${esc(c[k])}" placeholder="${ph}" class="w-full min-w-0 bg-transparent text-sm font-semibold text-ios-blue text-right focus:outline-none"></div>`).join('')+waRow(c);
+  $('#ctitle').textContent=editId?'Sözleşmeyi Düzenle':'Yeni Sözleşme';
+  const d=$('#cdel');d.classList.toggle('hidden',!editId);d.textContent='Sözleşmeyi Sil';show('csheet');
+}
+function saveContract(){
+  const g=k=>$('#c_'+k).value.trim(),rent=num(g('rent'));
+  const sv=$('#c_sel').value,nm=sv==='__new'?g('name'):sv;
+  if(!nm)return toast('Mülkü seç veya yeni mülk adı yaz');
+  if(!(rent>0))return toast('Geçerli bir kira tutarı gir');
+  if(!g('start')||!g('end'))return toast('Başlangıç ve bitiş tarihini seç');
+  if(g('end')<g('start'))return toast('Bitiş tarihi başlangıçtan önce olamaz');
+  const o={wa:$('#c_wa').value==='1',name:nm,tenant:g('tenant'),phone:g('phone'),rent,start:g('start'),end:g('end'),day:Math.min(31,Math.max(1,parseInt(g('day'))||1)),note:g('note')};
+  if(editId)Object.assign(C(editId),o);else db.contracts.push({id:'c'+uid(),...o});
+  save();hide('csheet');render();toast('Kaydedildi');
+}
+function delContract(){
+  const d=$('#cdel');if(!delArm){delArm=true;d.textContent='Emin misin? Ödemeler ve masraflar da silinir';return}
+  db.contracts=db.contracts.filter(c=>c.id!==editId);db.payments=db.payments.filter(p=>p.cid!==editId);db.expenses=db.expenses.filter(e=>e.cid!==editId);
+  save();hide('csheet');render();toast('Sözleşme silindi');
+}
+
+/* ---------- aylık detay ---------- */
+function openMonth(id){mc=id;renderMonth();show('msheet')}
+function renderMonth(){
+  const c=C(mc);if(!c){hide('msheet');return}
+  const[y,m]=ym.split('-').map(Number),i=info(c,ym),ex=exps(c.id,ym),pa=pays(c.id,ym),dd=ym===thisYm?todayS:ym+'-01',[l,col]=ST[i.st];
+  const line=(a,b,cls='')=>`<div class="flex justify-between text-sm py-1.5 ${cls}"><span class="text-ios-gray">${a}</span><span class="font-semibold">${b}</span></div>`;
+  const item=(k,x,t,s,cls)=>`<div class="p-3 flex items-center gap-2"><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(t)}</p><p class="text-[11px] text-ios-gray">${fd(x.date)}</p></div><span class="font-bold text-sm ${cls}">${s}${money(x.amt)}</span>
+   <button onclick="delItem('${k}','${x.id}')" class="act w-7 h-7 rounded-full bg-slate-100 dark:bg-neutral-700 text-ios-gray flex items-center justify-center" title="Sil"><i class="ph-bold ph-x text-xs"></i></button></div>`;
+  const inp=(id,ph,t='text',v='',w='')=>`<input id="${id}" type="${t}" ${t==='number'?'inputmode="decimal"':''} value="${esc(v)}" placeholder="${ph}" class="${w} min-w-0 bg-slate-100 dark:bg-neutral-800 text-sm rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-ios-blue">`;
+  $('#mtitle').textContent=c.name;$('#msub').textContent=(c.tenant?c.tenant+' · ':'')+MO[m-1]+' '+y;
+  $('#mbody').innerHTML=`<div class="bg-ios-card dark:bg-ios-darkEl rounded-2xl px-4 py-2 shadow-sm divide-y divide-slate-100 dark:divide-neutral-700">
+    ${line('Sözleşme kirası',money(c.rent))}${line('Düşülen masraflar','− '+money(i.ex),i.ex?'text-ios-orange':'')}${line('Net kira',money(i.net))}${line('Ödenen',money(i.paid),'text-ios-green')}
+    <div class="flex justify-between items-center py-2"><span class="text-sm font-bold">Kalan</span><span class="font-extrabold text-lg ${i.rem?'text-ios-blue':'text-ios-green'}">${money(i.rem)}</span></div></div>
+   <div class="flex items-center gap-2 px-1 text-xs font-semibold text-ios-gray"><i class="w-2 h-2 rounded-full ${col}"></i>${l} · vade ${fd(dueOf(c,ym))}</div>
+
+   <div class="space-y-2"><h4 class="px-1 text-xs font-semibold uppercase tracking-wider text-ios-gray">Kiradan düşülen masraflar</h4>
+    <div class="bg-ios-card dark:bg-ios-darkEl rounded-2xl divide-y divide-slate-100 dark:divide-neutral-700 shadow-sm overflow-hidden">${ex.map(x=>item('expenses',x,x.desc||'Masraf','− ','text-ios-orange')).join('')||'<p class="p-3 text-xs text-ios-gray">Bu ay masraf yok.</p>'}
+     <div class="p-3 grid grid-cols-[1fr_6rem] gap-2">${inp('e_desc','Açıklama (tadilat, fatura…)')}${inp('e_amt','Tutar','number')}${inp('e_date','', 'date',dd,'col-span-1')}<button onclick="addExp()" class="act rounded-lg bg-ios-orange text-white text-xs font-bold">Masraf Ekle</button></div></div></div>
+
+   <div class="space-y-2"><h4 class="px-1 text-xs font-semibold uppercase tracking-wider text-ios-gray">Ödemeler (kısmi ödeme girebilirsin)</h4>
+    <div class="bg-ios-card dark:bg-ios-darkEl rounded-2xl divide-y divide-slate-100 dark:divide-neutral-700 shadow-sm overflow-hidden">${pa.map(x=>item('payments',x,x.note||'Ödeme','+ ','text-ios-green')).join('')||'<p class="p-3 text-xs text-ios-gray">Bu ay ödeme yok.</p>'}
+     <div class="p-3 grid grid-cols-[1fr_6rem] gap-2">${inp('p_note','Not (nakit, havale…)')}${inp('p_amt','Tutar','number',i.rem||'')}${inp('p_date','','date',dd)}<button onclick="addPay()" class="act rounded-lg bg-ios-green text-white text-xs font-bold">Ödeme Ekle</button></div></div>
+    ${i.rem>0&&c.phone?`<button onclick="waOpen('${c.id}')" class="act w-full py-3 rounded-2xl bg-ios-green/15 text-ios-green font-semibold text-sm shadow-sm flex items-center justify-center gap-1.5"><i class="ph-fill ph-whatsapp-logo text-lg"></i>WhatsApp ile hatırlat</button>`:''}
+    ${i.rem>0?`<button onclick="quickPay('${c.id}')" class="act w-full py-3 rounded-2xl bg-ios-blue text-white font-semibold text-sm shadow-sm">Kalan ${money(i.rem)} tutarını tam öde</button>`:''}</div>`;
+}
+function addExp(){const a=num($('#e_amt').value),d=$('#e_date').value;
+  if(!(a>0))return toast('Masraf tutarı gir');if(!d)return toast('Tarih seç');
+  db.expenses.push({id:'e'+uid(),cid:mc,date:d,desc:$('#e_desc').value.trim(),amt:a});save();render();toast('Masraf eklendi'+(d.slice(0,7)!==ym?' ('+MO[+d.slice(5,7)-1]+' ayına işlendi)':''))}
+function addPay(){const a=num($('#p_amt').value),d=$('#p_date').value;
+  if(!(a>0))return toast('Ödeme tutarı gir');if(!d)return toast('Tarih seç');
+  db.payments.push({id:'p'+uid(),cid:mc,ym,date:d,amt:a,note:$('#p_note').value.trim()});save();render();toast('Ödeme kaydedildi')}
+function delItem(k,id){db[k]=db[k].filter(x=>x.id!==id);save();render();toast('Silindi')}
+function quickPay(id){const c=C(id),i=info(c,ym);if(i.rem<=0)return openMonth(id);
+  db.payments.push({id:'p'+uid(),cid:id,ym,date:todayS,amt:i.rem,note:i.paid?'Kalan ödeme':'Tam ödeme'});save();render();toast(money(i.rem)+' ödendi')}
+
+try{const d=ls('kira_dark');if(d==='1'||(d===null&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}
+render();
+if(url){dirty?push(false):pull(false)}
+</script>
+</body>
+</html>
